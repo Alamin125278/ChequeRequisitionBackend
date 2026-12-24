@@ -161,6 +161,17 @@ namespace ChequeRequisiontService.Infrastructure.Repositories.BranchRepo
                         query = query.Where(x =>
                         x.BranchName != null &&
                         x.BranchName == trimmedBranchName);
+                    }else if (bankId == 1)
+                    {
+                        query = query.Where(x =>
+                            x.BranchName != null &&
+                            x.BranchName.StartsWith(branchName) && x.RoutingNo == IsAgent);
+                    }
+                    else if (bankId == 8 || bankId == 2)
+                    {
+                        query = query.Where(x =>
+                           x.BranchName != null &&
+                           x.BranchName==branchName);
                     }
                     else
                     {

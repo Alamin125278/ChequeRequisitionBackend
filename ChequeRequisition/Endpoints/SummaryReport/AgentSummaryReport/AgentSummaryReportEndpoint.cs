@@ -1,6 +1,7 @@
 ﻿using Carter;
 using ChequeRequisiontService.Core.Dto.Common;
 using ChequeRequisiontService.Endpoints.SummaryReport.AgentReceipt;
+using FluentValidation;
 using MediatR;
 
 namespace ChequeRequisiontService.Endpoints.SummaryReport.AgentSummaryReport
@@ -9,11 +10,11 @@ namespace ChequeRequisiontService.Endpoints.SummaryReport.AgentSummaryReport
     {
         public void AddRoutes(IEndpointRouteBuilder app)
         {
-            app.MapGet("/api/challan/agent-summary-report", async (int bankId, string requestDate,bool? agentType,string? courier, ISender sender, CancellationToken cancellationToken) =>
+            app.MapGet("/api/challan/agent-summary-report", async (int bankId, string requestDate,bool? agentType,string? courier,int? severity, ISender sender, CancellationToken cancellationToken) =>
             {
                 try
                 {
-                    var query = new GetAgentSummaryReportQuery(bankId, requestDate, agentType, courier);
+                    var query = new GetAgentSummaryReportQuery(bankId, requestDate, agentType, courier, severity);
                     var result = await sender.Send(query, cancellationToken);
                     return Results.Ok(new ResponseDto<GetAgentSummaryReportRes>
                     {

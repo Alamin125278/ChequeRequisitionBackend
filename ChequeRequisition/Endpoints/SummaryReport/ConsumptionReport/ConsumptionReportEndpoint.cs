@@ -8,11 +8,11 @@ namespace ChequeRequisiontService.Endpoints.SummaryReport.ConsumptionReport
     {
         public void AddRoutes(IEndpointRouteBuilder app)
         {
-            app.MapGet("/api/consumption-report", async (int bankId, string startDate, string endDate, ISender sender, CancellationToken cancellationToken) =>
+            app.MapGet("/api/consumption-report", async (int bankId, string startDate, string endDate,int? severity, ISender sender, CancellationToken cancellationToken) =>
              {
                  try
                  {
-                     var query = new GetConsumptionReportQuery(bankId, startDate, endDate);
+                     var query = new GetConsumptionReportQuery(bankId, startDate, endDate, severity);
                      var result = await sender.Send(query, cancellationToken);
                      return Results.Ok(new ResponseDto<GetConsumptionReportRes>
                      {

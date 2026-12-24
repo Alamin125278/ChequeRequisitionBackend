@@ -14,6 +14,7 @@
         public string? AgentNum { get; set; }
         public  required string ReDate { get; set; }
         public string? CusAddress { get; set; }
+        public string? DeliveryBranchCode { get; set; }
         public required List<ChallanItemDto> Items { get; set; }  // 👈 multiple requisitions
     }
 

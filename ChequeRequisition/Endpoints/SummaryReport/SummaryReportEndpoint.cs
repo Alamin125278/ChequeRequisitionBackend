@@ -9,11 +9,11 @@ public class SummaryReportEndpoint : ICarterModule
 {
     public void AddRoutes(IEndpointRouteBuilder app)
     {
-       app.MapGet("/api/summary-report", async (int bankId,string startDate,string endDate,int severity,bool? agentType, ISender sender, CancellationToken cancellationToken) =>
+       app.MapGet("/api/summary-report", async (int bankId,string startDate,string endDate,int? severity,bool? agentType,string? accFlag, ISender sender, CancellationToken cancellationToken) =>
        {
            try
            {
-               var result = await sender.Send(new GetSummaryReportQuery(bankId, startDate, endDate, severity, agentType), cancellationToken);
+               var result = await sender.Send(new GetSummaryReportQuery(bankId, startDate, endDate, severity, agentType, accFlag), cancellationToken);
 
                return Results.Ok(new ResponseDto<GetSummaryReportRes>
                {

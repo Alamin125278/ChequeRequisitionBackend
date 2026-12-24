@@ -119,6 +119,7 @@ public class ChallanRepo(CRDBContext cRDBContext) : IChallanRepo
                 HomeBranchName = homeBranch.BranchName,
                 ChallanBranchName = reBranch.BranchName,
                 reBranch.BranchAddress,
+                DeliveryBranchCode = reBranch.BranchCode,
 
                 requisition.AgentNum,
                 requisition.IsAgent,
@@ -136,7 +137,8 @@ public class ChallanRepo(CRDBContext cRDBContext) : IChallanRepo
                     Leaves = requisition.Leaves,
                     Serverity = requisition.Serverity,
                     BranchName = homeBranch.BranchName,
-                    AccFlag = requisition.AccFlag
+                    AccFlag = requisition.AccFlag,
+                    BranchCode = homeBranch.BranchCode
                 }
             };
 
@@ -165,6 +167,7 @@ public class ChallanRepo(CRDBContext cRDBContext) : IChallanRepo
 
                     ReceivingBranchName = first.ChallanBranchName,
                     CusAddress = first.BranchAddress,
+                    DeliveryBranchCode = first.DeliveryBranchCode,
 
                     AgentNum = first.AgentNum,
                     IsAgent = first.IsAgent ?? false,

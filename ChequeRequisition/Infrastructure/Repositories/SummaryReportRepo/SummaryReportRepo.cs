@@ -18,8 +18,9 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
      int bankId,
      DateOnly fromDate,
      DateOnly toDate,
-     int severity,
+     int? severity,
      bool? agentType,
+     string? accFlag,
      CancellationToken cancellationToken = default)
     {
         try
@@ -36,8 +37,17 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                 baseQuery = baseQuery.Where(r => r.IsAgent == agentType.Value);
             }
 
-            // Step 2: Single optimized query with proper indexing hints
-            var query = from requisition in baseQuery
+            if (accFlag != null)
+            {
+                baseQuery = baseQuery.Where(r => r.AccFlag == accFlag);
+            }
+            if (severity != null)
+            {
+                baseQuery = baseQuery.Where(r => r.Serverity == severity);
+            }
+
+                // Step 2: Single optimized query with proper indexing hints
+                var query = from requisition in baseQuery
                         join tracking in _cRDBContext.ChallanDetails.AsNoTracking()
                             on requisition.Id equals tracking.RequisitionItemId
                         join deliveryBranch in _cRDBContext.Branches.AsNoTracking()
@@ -86,11 +96,13 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     Concd20 = CalculateQtyFast(g, "Current", 20, "CONV"),
                     Concd25 = CalculateQtyFast(g, "Current", 25, "CONV"),
                     Concd50 = CalculateQtyFast(g, "Current", 50, "CONV"),
+                    Concd100 = CalculateQtyFast(g, "Current", 100, "CONV"),
                     Islmcd25 = CalculateQtyFast(g, "Current", 25, "Islamic"),
                     Islmcd50 = CalculateQtyFast(g, "Current", 50, "Islamic"),
 
                     Conpo50 = CalculateQtyFast(g, "Payment Order", 50, "CONV"),
                     Conpo100 = CalculateQtyFast(g, "Payment Order", 100, "CONV"),
+                    Islmpo100 = CalculateQtyFast(g, "Payment Order", 100, "Islamic"),
 
                     Conca50 = CalculateQtyFast(g, "Cash Credit", 50, "CONV"),
                     Conca100 = CalculateQtyFast(g, "Cash Credit", 100, "CONV"),
@@ -109,6 +121,13 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     Conawca20 = CalculateQtyFast(g, "AWCA", 20, "CONV"),
                     Conawca50 = CalculateQtyFast(g, "AWCA", 50, "CONV"),
                     Conawca100 = CalculateQtyFast(g, "AWCA", 100, "CONV"),
+
+                    Consna25 = CalculateQtyFast(g, "SNA", 25, "CONV"),
+                    Consnd25 = CalculateQtyFast(g, "SND", 25, "CONV"),
+                    Consnd50 = CalculateQtyFast(g, "SND", 50, "CONV"),
+                    Consnd100 = CalculateQtyFast(g, "SND", 100, "CONV"),
+
+                    Conmsnd25 = CalculateQtyFast(g, "MSND", 25, "CONV"),
 
                     Conpoa50 = CalculateQtyFast(g, "POA", 50, "CONV"),
                     Conpoi50 = CalculateQtyFast(g, "POI", 50, "CONV"),
@@ -200,6 +219,7 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                             DeliveryBranchName = deliveryBranch.BranchName,
                             deliveryBranchAddress=deliveryBranch.BranchAddress,
                             deliveryBranchPhone=deliveryBranch.BranchPhone,
+                            branchCode=deliveryBranch.BranchCode,
                             courier.CourierName,
                             requisition.AccFlag
                         };
@@ -228,6 +248,7 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     RequestDate = g.First().RequestDate,
                     BranchAddress=g.First().deliveryBranchAddress,
                     BranchPhone=g.First().deliveryBranchPhone,
+                    BranchCode = g.First().branchCode,
 
                     //Sb5 = CalculateQtyFast(g, "Savings", 5),
                     //Sb10 = CalculateQtyFast(g, "Savings", 10),
@@ -250,6 +271,7 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     Concd20 = CalculateQtyFast(g, "Current", 20,"CONV"),
                     Concd25 = CalculateQtyFast(g, "Current", 25,"CONV"),
                     Concd50 = CalculateQtyFast(g, "Current", 50,"CONV"),
+                    Concd100 = CalculateQtyFast(g, "Current", 100, "CONV"),
                     Islmcd25 = CalculateQtyFast(g, "Current", 25,"Islamic"),
                     Islmcd50 = CalculateQtyFast(g, "Current", 50,"Islamic"),
 
@@ -259,6 +281,7 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     //Po100 = CalculateQtyFast(g, "Payment Order", 100),
                     Conpo50 = CalculateQtyFast(g, "Payment Order", 50,"CONV"),
                     Conpo100 = CalculateQtyFast(g, "Payment Order", 100,"CONV"),
+                    Islmpo100 = CalculateQtyFast(g, "Payment Order", 100, "Islamic"),
 
                     //Ca50 = CalculateQtyFast(g, "Cash Credit", 50),
                     //Ca100 = CalculateQtyFast(g, "Cash Credit", 100),
@@ -346,7 +369,7 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
         }
     }
 
-    public async Task<IEnumerable<AgentSummaryReportDto>> GetAgentSummaryReportAsync(int BankId, DateOnly RequestDate, bool? AgentType, string? Courier, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<AgentSummaryReportDto>> GetAgentSummaryReportAsync(int BankId, DateOnly RequestDate, bool? AgentType, string? Courier, int? Severity, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -363,6 +386,10 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
             if (AgentType.HasValue)
             {
                 baseQuery = baseQuery.Where(r => r.IsAgent == AgentType.Value);
+            }
+            if (Severity != null)
+            {
+                baseQuery = baseQuery.Where(r => r.Serverity == Severity);
             }
 
             var rawData = await (
@@ -580,7 +607,7 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
         }
     }
 
-    public async Task<IEnumerable<ConsumptionReportDto>> GetConsumptionReportAsync(int BankId, DateOnly fromDate, DateOnly toDate, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<ConsumptionReportDto>> GetConsumptionReportAsync(int BankId, DateOnly fromDate, DateOnly toDate,int? severity, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -590,6 +617,10 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                 .Where(r =>r.BankId == BankId &&
                            r.RequestDate >= fromDate &&
                            r.RequestDate <= toDate && !r.IsDeleted);
+            if (severity != null)
+            {
+                baseQuery = baseQuery.Where(r => r.Serverity == severity);
+            }
 
             // Step 2: Single optimized query with proper indexing hints
             var query = from requisition in baseQuery
@@ -671,6 +702,8 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     ConPo50Leaves = CalculateLeavesFast(g, "PO", 50, "CONV"),
                     ConPo100Books = CalculateQtyFast(g, "Payment Order", 100, "CONV"),
                     ConPo100Leaves = CalculateLeavesFast(g, "Payment Order", 100, "CONV"),
+                    Islmpo100Books = CalculateQtyFast(g, "Payment Order", 100, "Islamic"),
+                    Islmpo100Leaves = CalculateLeavesFast(g, "Payment Order", 100, "Islamic"),
 
                     ConCc50Books = CalculateQtyFast(g, "Cash Credit", 50, "CONV"),
                     ConCc50Leaves = CalculateLeavesFast(g, "Cash Credit", 50, "CONV"),

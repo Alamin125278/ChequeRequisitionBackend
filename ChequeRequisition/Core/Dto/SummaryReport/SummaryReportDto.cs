@@ -10,6 +10,7 @@ public class SummaryReportDto
     public required bool IsAgent { get; set; }
     public required  string BranchAddress { get; set; }
     public required string BranchPhone { get; set; }
+    public string? BranchCode { get; set; }
     public int? Consb10 { get; set; }
     public int? Islmsb10 { get; set; }
     public  int? Consb20 { get; set; }
@@ -45,6 +46,7 @@ public class SummaryReportDto
     public  int? Conmsnd25 { get; set; }
     public  int? Conpo50 { get; set; }
     public  int? Conpo100 { get; set; }
+    public  int? Islmpo100 { get; set; }
     public  int? Conca50 { get; set; }
     public  int? Conca100 { get; set; }
     public  int? Conpoa50 { get; set; }

@@ -90,6 +90,8 @@ public class ConsumptionReportDto
     public int? ConPo50Leaves { get; set; }
     public int? ConPo100Books { get; set; }
     public int? ConPo100Leaves { get; set; }
+    public int? Islmpo100Books { get; set; }
+    public int? Islmpo100Leaves { get; set; }
     public int? ConCc50Books { get; set; }
     public int? ConCc50Leaves { get; set; }
     public int? ConCc100Books { get; set; }

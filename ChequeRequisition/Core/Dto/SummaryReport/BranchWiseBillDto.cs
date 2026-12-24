@@ -41,6 +41,7 @@
         public int? Conmsnd25 { get; set; }
         public int? Conpo50 { get; set; }
         public int? Conpo100 { get; set; }
+        public int? Islmpo100 { get; set; }
         public int? Conca50 { get; set; }
         public int? Conca100 { get; set; }
         public int? Conpoa50 { get; set; }

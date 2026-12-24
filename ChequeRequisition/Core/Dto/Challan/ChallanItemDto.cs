@@ -14,4 +14,5 @@ public class ChallanItemDto
     public required int Serverity { get; set; }
     public required string BranchName { get; set; }
     public string? AccFlag { get; set; }
+    public string? BranchCode { get; set; }
 }

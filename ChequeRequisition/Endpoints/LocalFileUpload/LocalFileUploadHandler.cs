@@ -92,9 +92,18 @@ public class BulkLocalFileUploadHandler(
             int branchId;
             if (item.ChequeType == "Payment Order" || item.ChequeType=="FDR" || item.ChequeType == "MTDR" || item.ChequeType == "POA" || item.ChequeType == "POI" || item.BankId==8||item.BankId==6)
             {
-                 var branch = await branchRepo.GetIdAsync(item.BankId, item.BranchName, "PO",item.RoutingNo, cancellationToken);
-                branchId = branch != null ? branch.Id : 0;
-                if (branchId == 0) return new LocalFileUploadResult(false, $"Branch '{item.BranchName}' not found.");
+                if (item.BankId == 1)
+                {
+                    var branch = await branchRepo.GetIdAsync(item.BankId, item.ReceivingBranchName, "PO", item.RoutingNo, cancellationToken);
+                    branchId = branch != null ? branch.Id : 0;
+                    if (branchId == 0) return new LocalFileUploadResult(false, $"Branch '{item.BranchName}' not found.");
+                }
+                else
+                {
+                    var branch = await branchRepo.GetIdAsync(item.BankId, item.BranchName, "PO", item.RoutingNo, cancellationToken);
+                    branchId = branch != null ? branch.Id : 0;
+                    if (branchId == 0) return new LocalFileUploadResult(false, $"Branch '{item.BranchName}' not found.");
+                }
             }
             else if (item.BankId == 9)
             {
