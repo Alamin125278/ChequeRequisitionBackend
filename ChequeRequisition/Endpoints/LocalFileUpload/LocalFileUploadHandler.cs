@@ -90,7 +90,14 @@ public class BulkLocalFileUploadHandler(
         foreach (var item in request.Items)
         {
             int branchId;
-            if (item.ChequeType == "Payment Order" || item.ChequeType=="FDR" || item.ChequeType == "MTDR" || item.ChequeType == "POA" || item.ChequeType == "POI" || item.BankId==8||item.BankId==6)
+            int receivingBranchId;
+            if (item.BankId == 10)
+            {
+                var branch = await branchRepo.GetIdAsync(item.BankId, item.BranchName, item.HomeBranchCode, item.RoutingNo, cancellationToken);
+                branchId = branch != null ? branch.Id : 0;
+                if (branchId == 0) return new LocalFileUploadResult(false, $"Branch '{item.BranchName}' not found.");
+            }
+            else if (item.ChequeType == "Payment Order" || item.ChequeType=="FDR" || item.ChequeType == "MTDR" || item.ChequeType == "POA" || item.ChequeType == "POI" || item.BankId==8||item.BankId==6)
             {
                 if (item.BankId == 1)
                 {
@@ -127,9 +134,21 @@ public class BulkLocalFileUploadHandler(
 
             }
 
-            var receivingBranch = await branchRepo.GetIdAsync(item.BankId, item.ReceivingBranchName, null,null,cancellationToken);
-           int receivingBranchId = receivingBranch != null ? receivingBranch.Id : 0;
-            if (receivingBranchId == 0) return new LocalFileUploadResult(false, $"Receiving branch '{item.ReceivingBranchName}' not found.");
+
+            // Receiving Branch 
+            if (item.BankId == 10)
+            {
+                var receivingBranch = await branchRepo.GetIdAsync(item.BankId, item.ReceivingBranchName, item.HomeBranchCode, item.RoutingNo, cancellationToken);
+                 receivingBranchId = receivingBranch != null ? receivingBranch.Id : 0;
+                if (receivingBranchId == 0) return new LocalFileUploadResult(false, $"Receiving branch '{item.ReceivingBranchName}' not found.");
+            }
+            else
+            {
+                var receivingBranch = await branchRepo.GetIdAsync(item.BankId, item.ReceivingBranchName, null, null, cancellationToken);
+                 receivingBranchId = receivingBranch != null ? receivingBranch.Id : 0;
+                if (receivingBranchId == 0) return new LocalFileUploadResult(false, $"Receiving branch '{item.ReceivingBranchName}' not found.");
+            }
+            
 
             var dto = item.Adapt<RequisitionDto>();
             if (!string.IsNullOrWhiteSpace(item.RequestDate) && DateOnly.TryParse(item.RequestDate, out var parsedDate))

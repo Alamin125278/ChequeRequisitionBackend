@@ -184,6 +184,10 @@ namespace ChequeRequisiontService.Infrastructure.Repositories.BranchRepo
                 {
                     query = query.Where(x =>
                         x.BranchName == trimmedBranchName);
+                }else if (bankId == 10)
+                {
+                    query = query.Where(x =>
+                            x.BranchCode==branchCode && x.RoutingNo == IsAgent);
                 }
                 else
                 {
