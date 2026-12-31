@@ -7,6 +7,7 @@ public interface IChallanRepo
 {
     Task<int> AddChallanAsync(ChallanDto challanDto,int UserId,CancellationToken cancellation=default);
     Task<int> AddChallanRequisitionAsync(ChallanTrackingDto challanTrackingDto,int UserId,CancellationToken cancellation=default);
+    Task<int> AddChallanRequisitionsAsync(List<ChallanTrackingDto> challanTrackingDtos,int userId,CancellationToken cancellationToken = default);
     Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
     Task<List<ChallanExportDto>> GetChallanExportDataAsync(List<int> challanIds, CancellationToken cancellationToken);
     Task<IEnumerable<ChallanDto>> GetAllAsync(int? BankId, int? BranchId, int? VendorId, DateOnly? RequestDate, int Skip = 0, int Limit = 10, string? Search=null, CancellationToken cancellationToken = default);

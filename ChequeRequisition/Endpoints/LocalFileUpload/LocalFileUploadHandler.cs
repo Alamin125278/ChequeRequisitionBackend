@@ -16,76 +16,60 @@ public record BulkLocalFileUploadCommand(List<LocalFileUploadCommand> Items) : I
 
 public record LocalFileUploadResult(bool IsSuccess, string Message);
 
-//public class LocalFileUploadCommandValidator : AbstractValidator<LocalFileUploadCommand>
-//{
-//    public LocalFileUploadCommandValidator()
-//    {
-//        RuleFor(x => x.BankId).NotEmpty().WithMessage("Bank Id is required.");
-//        RuleFor(x => x.BranchName).NotEmpty().WithMessage("Branch Name is required.");
-//        RuleFor(x => x.AccountNo).NotEmpty().WithMessage("Account Number is required.");
-//        RuleFor(x => x.RoutingNo).NotEmpty().WithMessage("Routing Number is required.");
-//        RuleFor(x => x.StartNo).NotEmpty().WithMessage("Start Number is required.");
-//        RuleFor(x => x.EndNo).NotEmpty().WithMessage("End Number is required.");
-//        RuleFor(x => x.ChequeType).NotEmpty().WithMessage("Cheque Type is required.");
-//        RuleFor(x => x.ChequePrefix).NotEmpty().WithMessage("Cheque Prefix is required.");
-//        RuleFor(x => x.MicrNo).NotEmpty().WithMessage("MICR Number is required.");
-//        RuleFor(x => x.Series).NotEmpty().WithMessage("Series is required.");
-//        RuleFor(x => x.AccountName).NotEmpty().WithMessage("Account Name is required.");
-//        RuleFor(x => x.CusAddress).NotEmpty().WithMessage("Customer Address is required.");
-//        RuleFor(x => x.BookQty).GreaterThan(0).WithMessage("Book Quantity must be greater than zero.");
-//        RuleFor(x => x.Leaves).GreaterThan(0).WithMessage("Leaves must be greater than zero.");
-//        RuleFor(x => x.CourierCode).GreaterThan(0).WithMessage("Courier Code must be greater than zero.");
-//        RuleFor(x => x.ReceivingBranchName).NotEmpty().WithMessage("Receiving Branch Name is required.");
-//        RuleFor(x => x.Serverity).GreaterThan(0).WithMessage("Serverity must be between 1 and 5.");
-//    }
-//}
-//public class LocalFileUploadHandler(IBranchRepo branchRepo,ILocalFileUploadRepo localFileUploadRepo, AuthenticatedUserInfo authenticatedUserInfo) : ICommandHandler<LocalFileUploadCommand, LocalFileUploadResult>
-//{
-//    private readonly ILocalFileUploadRepo _localFileUploadRepo = localFileUploadRepo;
-//    public async Task<LocalFileUploadResult> Handle(LocalFileUploadCommand request, CancellationToken cancellationToken)
-//    {
-
-//        DateOnly? reqDate;
-//        if (!string.IsNullOrWhiteSpace(request.RequestDate))
-//        {
-//            reqDate = DateOnly.Parse(request.RequestDate);
-//        }
-//        else
-//        {
-//            reqDate = DateOnly.FromDateTime(DateTime.Today);
-//        }
-//            int branchId = await branchRepo.GetIdAsync(request.BankId, request.BranchName, cancellationToken);
-//        if (branchId == 0)
-//        {
-//            return new LocalFileUploadResult(false, "Branch not found.");
-//        }
-//        int receivingBranchId = await branchRepo.GetIdAsync(request.BankId, request.ReceivingBranchName, cancellationToken);
-//        if (receivingBranchId == 0)
-//        {
-//            return new LocalFileUploadResult(false, "Receiving branch not found.");
-//        }
-//        var requisitionDto = request.Adapt<RequisitionDto>();
-//        requisitionDto.RequestDate = reqDate;
-//        requisitionDto.BranchId = branchId;
-//        requisitionDto.ReceivingBranchId = receivingBranchId;
-//        bool isUploaded = await _localFileUploadRepo.LocalFileUploadAsync(requisitionDto, authenticatedUserInfo.Id, cancellationToken);
-
-//        if (isUploaded)
-//        {
-//            return new LocalFileUploadResult(true, "File uploaded successfully.");
-//        }
-//        return new LocalFileUploadResult(false, "Failed to upload file.");
-//    }
-//}
 public class BulkLocalFileUploadHandler(
     IBranchRepo branchRepo,
     ILocalFileUploadRepo localFileUploadRepo,
     AuthenticatedUserInfo authenticatedUserInfo
 ) : ICommandHandler<BulkLocalFileUploadCommand, LocalFileUploadResult>
 {
+
+
+    private static int GetChequeStatus(LocalFileUploadCommand item)
+    {
+     
+        bool isValid = false;
+
+        // Current Account
+        if (item.ChequeType == "Current")
+        {
+            if (item.Leaves == 25)
+                isValid = new[] { "CONV", "TQW", "AYM" }.Contains(item.AccFlag);
+
+            else if (item.Leaves == 50 || item.Leaves == 10)
+                isValid = item.AccFlag == "CONV";
+        }
+
+        // Savings Account
+        else if (item.ChequeType == "Savings")
+        {
+            if (item.Leaves == 10)
+                isValid = item.AccFlag != "IMP";
+
+            else if (item.Leaves == 20)
+                isValid = true;
+        }
+
+        // PO Account
+        else if (item.ChequeType == "PO")
+        {
+            isValid = item.Leaves == 100 && item.AccFlag == "CONV";
+        }
+
+        // TAQIMP Special Restriction
+        if (item.AccFlag == "TAQIMP")
+        {
+            isValid =
+                item.ChequeType == "Savings" &&
+                (item.Leaves == 10 || item.Leaves == 20);
+        }
+
+        return isValid ? 3 : 2;
+    }
+
     public async Task<LocalFileUploadResult> Handle(BulkLocalFileUploadCommand request, CancellationToken cancellationToken)
     {
         var requisitionDtos = new List<RequisitionDto>();
+
 
         foreach (var item in request.Items)
         {
@@ -161,6 +145,7 @@ public class BulkLocalFileUploadHandler(
             }
             dto.BranchId = branchId;
             dto.ReceivingBranchId = receivingBranchId;
+            dto.Status = item.BankId == 10 ? GetChequeStatus(item): 3;
 
             requisitionDtos.Add(dto);
         };

@@ -18,47 +18,155 @@ public class CreateChallanHandler(IBankRepo bankRepo, IRequisitonRepo requisiton
     private readonly IChallanRepo _challanRepo = challanRepo;
     private readonly IBankRepo _bankRepo = bankRepo;
     private readonly AuthenticatedUserInfo _authenticatedUserInfo = authenticatedUserInfo;
-    private async Task<string> GenerateChallanNumber(string branch, int bankId)
+    //private async Task<string> GenerateChallanNumber(string branch, int bankId)
+    //{
+    //    var bank = await _bankRepo.GetByIdAsync(bankId);
+    //    var bankName = bank != null ? bank.BankName : "UNKNOWN";
+    //    var initials = string.Concat(bankName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+    //         .Select(word => char.ToUpperInvariant(word[0])));
+
+    //    // সর্বশেষ চালান নম্বর সংগ্রহ
+    //    int lastChallanNo = await _challanRepo.GetChallanNumber(bankId);
+
+    //    // নতুন চালান নম্বর তৈরি
+    //    int newChallanNo = lastChallanNo > 0 ? lastChallanNo + 1 : 100001;
+
+    //    // চালান নম্বর রিটার্ন
+    //    return $"CH-{initials}-{newChallanNo}";
+    //}
+    //public async Task<CreateChallanRes> Handle(CreateChallanCommand request, CancellationToken cancellationToken)
+    //{
+    //    using var transaction = await _challanRepo.BeginTransactionAsync(cancellationToken);
+    //    var createdIds = new List<int>();
+
+    //    if (request.ChallanData == null || request.ChallanData.Count == 0)
+    //    {
+    //        return new CreateChallanRes(false, new List<int>());
+    //    }
+
+    //    try
+    //    {
+    //        foreach (var branchEntry in request.ChallanData)
+    //        {
+    //            var branchName = branchEntry.Key;
+    //            var orders = branchEntry.Value;
+
+    //            if (!orders.Any())
+    //                continue;
+
+    //            var firstOrder = orders.First();
+    //            var bankId = firstOrder.BankId;
+    //            var receivingBranchId = firstOrder.ReceivingBranchId;
+
+    //            var challanNumber = await GenerateChallanNumber(branchName, bankId);
+    //            var challanDate = DateOnly.FromDateTime(DateTime.Today);
+
+    //            var challan = new ChallanDto
+    //            {
+    //                ChallanNumber = challanNumber,
+    //                ChallanDate = challanDate,
+    //                ReceivingBranch = receivingBranchId
+    //            };
+
+    //            var createdChallan = await _challanRepo.AddChallanAsync(challan, _authenticatedUserInfo.Id, cancellationToken);
+    //            createdIds.Add(createdChallan);
+
+    //            var itemIds = new List<int>();
+
+    //            foreach (var order in orders)
+    //            {
+    //                var challanRequisition = new ChallanTrackingDto
+    //                {
+    //                    ChallanId = createdChallan,
+    //                    RequisitionItemId = order.Id
+    //                };
+
+    //                itemIds.Add(order.Id);
+    //                await _challanRepo.AddChallanRequisitionAsync(challanRequisition, _authenticatedUserInfo.Id, cancellationToken);
+    //            }
+
+    //            await requisitonRepo.UpdateChequeListAsync(itemIds, 4, _authenticatedUserInfo.Id, cancellationToken);
+    //        }
+
+    //        await transaction.CommitAsync(cancellationToken);
+    //        return new CreateChallanRes(true, createdIds);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        await transaction.RollbackAsync(cancellationToken);
+    //        throw new Exception("Database update error", ex);
+    //    }
+    //}
+
+
+    public async Task<CreateChallanRes> Handle(
+        CreateChallanCommand request,
+        CancellationToken cancellationToken)
     {
-        var bank = await _bankRepo.GetByIdAsync(bankId);
-        var bankName = bank != null ? bank.BankName : "UNKNOWN";
-        var initials = string.Concat(bankName.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-             .Select(word => char.ToUpperInvariant(word[0])));
-
-        // সর্বশেষ চালান নম্বর সংগ্রহ
-        int lastChallanNo = await _challanRepo.GetChallanNumber(bankId);
-
-        // নতুন চালান নম্বর তৈরি
-        int newChallanNo = lastChallanNo > 0 ? lastChallanNo + 1 : 100001;
-
-        // চালান নম্বর রিটার্ন
-        return $"CH-{initials}-{newChallanNo}";
-    }
-    public async Task<CreateChallanRes> Handle(CreateChallanCommand request, CancellationToken cancellationToken)
-    {
-        using var transaction = await _challanRepo.BeginTransactionAsync(cancellationToken);
-        var createdIds = new List<int>();
-
         if (request.ChallanData == null || request.ChallanData.Count == 0)
-        {
             return new CreateChallanRes(false, new List<int>());
-        }
+
+        using var transaction =
+            await _challanRepo.BeginTransactionAsync(cancellationToken);
 
         try
         {
+            var createdIds = new List<int>();
+
+            // All tracking records will be inserted together
+            var allTrackingRecords = new List<ChallanTrackingDto>();
+
+            // All requisition IDs will be updated together
+            var allItemIds = new List<int>();
+
+            // Cache bank initials and last serial numbers
+            var bankCounters = new Dictionary<int, (string Initials, int LastNumber)>();
+
             foreach (var branchEntry in request.ChallanData)
             {
-                var branchName = branchEntry.Key;
                 var orders = branchEntry.Value;
 
-                if (!orders.Any())
+                if (orders == null || orders.Count == 0)
                     continue;
 
-                var firstOrder = orders.First();
+                var firstOrder = orders[0];
                 var bankId = firstOrder.BankId;
                 var receivingBranchId = firstOrder.ReceivingBranchId;
 
-                var challanNumber = await GenerateChallanNumber(branchName, bankId);
+                // Load bank information and last number only once per bank
+                if (!bankCounters.TryGetValue(bankId, out var bankState))
+                {
+                    var bank = await _bankRepo.GetByIdAsync(bankId);
+
+                    var bankName = bank?.BankName ?? "UNKNOWN";
+
+                    var initials = string.Concat(
+                        bankName.Split(
+                            ' ',
+                            StringSplitOptions.RemoveEmptyEntries
+                        ).Select(word =>
+                            char.ToUpperInvariant(word[0]))
+                    );
+
+                    var lastNumber = await _challanRepo.GetChallanNumber(
+                        bankId,
+                        cancellationToken
+                    );
+                    if (lastNumber <= 0)
+                    {
+                        lastNumber = 100000;
+                    }
+                    bankState = (initials, lastNumber);
+                }
+
+                // Increment serial number in memory
+                bankState.LastNumber++;
+
+                bankCounters[bankId] = bankState;
+
+                var challanNumber =
+                    $"CH-{bankState.Initials}-{bankState.LastNumber}";
+
                 var challanDate = DateOnly.FromDateTime(DateTime.Today);
 
                 var challan = new ChallanDto
@@ -68,35 +176,61 @@ public class CreateChallanHandler(IBankRepo bankRepo, IRequisitonRepo requisiton
                     ReceivingBranch = receivingBranchId
                 };
 
-                var createdChallan = await _challanRepo.AddChallanAsync(challan, _authenticatedUserInfo.Id, cancellationToken);
+                // Create one challan per branch
+                var createdChallan = await _challanRepo.AddChallanAsync(
+                    challan,
+                    _authenticatedUserInfo.Id,
+                    cancellationToken
+                );
+
                 createdIds.Add(createdChallan);
 
-                var itemIds = new List<int>();
-
+                // Prepare tracking records without saving individually
                 foreach (var order in orders)
                 {
-                    var challanRequisition = new ChallanTrackingDto
+                    allTrackingRecords.Add(new ChallanTrackingDto
                     {
                         ChallanId = createdChallan,
                         RequisitionItemId = order.Id
-                    };
+                    });
 
-                    itemIds.Add(order.Id);
-                    await _challanRepo.AddChallanRequisitionAsync(challanRequisition, _authenticatedUserInfo.Id, cancellationToken);
+                    allItemIds.Add(order.Id);
                 }
+            }
 
-                await requisitonRepo.UpdateChequeListAsync(itemIds, 4, _authenticatedUserInfo.Id, cancellationToken);
+            // Batch insert all challan details
+            if (allTrackingRecords.Count > 0)
+            {
+                await _challanRepo.AddChallanRequisitionsAsync(
+                    allTrackingRecords,
+                    _authenticatedUserInfo.Id,
+                    cancellationToken
+                );
+            }
+
+            // Update all requisition statuses in one query
+            if (allItemIds.Count > 0)
+            {
+                await requisitonRepo.UpdateChequeListAsync(
+                    allItemIds,
+                    4,
+                    _authenticatedUserInfo.Id,
+                    cancellationToken
+                );
             }
 
             await transaction.CommitAsync(cancellationToken);
+
             return new CreateChallanRes(true, createdIds);
         }
         catch (Exception ex)
         {
             await transaction.RollbackAsync(cancellationToken);
+
             throw new Exception("Database update error", ex);
         }
     }
+
 }
 
 //using BuildingBlocks.CQRS;

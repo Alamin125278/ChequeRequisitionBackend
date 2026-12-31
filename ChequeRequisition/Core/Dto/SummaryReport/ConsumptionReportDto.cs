@@ -109,6 +109,24 @@ public class ConsumptionReportDto
     public int? ConMtdr50Books { get; set; }
     public int? ConMtdr50Leaves { get; set; }
 
+    public int? Tqwsb10Books { get; set; }
+    public int? Tqwsb10Leaves { get; set; }
+    public int? Tqwsb20Books { get; set; }
+    public int? Tqwsb20Leaves { get; set; }
+    public int? Tqwcd25Books { get; set; }
+    public int? Tqwcd25Leaves { get; set; }
+    public int? Aymsb10Books { get; set; }
+    public int? Aymsb10Leaves { get; set; }
+    public int? Aymsb20Books { get; set; }
+    public int? Aymsb20Leaves { get; set; }
+    public int? Aymcd25Books { get; set; }
+    public int? Aymcd25Leaves { get; set; }
+    public int? Impsb20Books { get; set; }
+    public int? Impsb20Leaves { get; set; }
+    public int? Tqwimpsb10Books { get; set; }
+    public int? Tqwimpsb10Leaves { get; set; }
+    public int? Tqwimpsb20Books { get; set; }
+    public int? Tqwimpsb20Leaves { get; set; }
     public int? TotalBooks { get; set; }
     public int? TotalLeaves { get; set; }
 }

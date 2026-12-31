@@ -21,7 +21,6 @@ public class LocalFileUploadRepo(CRDBContext cRDBContext) : ILocalFileUploadRepo
             var entities = Items.Select(dto =>
             {
                 var data = dto.Adapt<ChequeBookRequisition>();
-                data.Status = 3;
                 data.IsDeleted = false;
                 data.CreatedBy = UserId;
                 data.RequestedBy = UserId;

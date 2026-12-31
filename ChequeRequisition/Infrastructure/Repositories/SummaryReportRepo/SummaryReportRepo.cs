@@ -149,6 +149,17 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     Prio20 = CalculateQtyFast(g, null, 20, "Priority", bankId),
                     Prio50 = CalculateQtyFast(g, null, 50, "Priority", bankId),
 
+                    // UCB Other Items
+                    Tqwsb10 = CalculateQtyFast(g, "Savings", 10, "TQW"),
+                    Tqwsb20 = CalculateQtyFast(g, "Savings", 20, "TQW"),
+                    Tqwcd25 = CalculateQtyFast(g, "Current", 25, "TQW"),
+                    Aymsb10 = CalculateQtyFast(g, "Savings", 10, "AYM"),
+                    Aymsb20 = CalculateQtyFast(g, "Savings", 20, "AYM"),
+                    Aymcd25 = CalculateQtyFast(g, "Current", 25, "AYM"),
+                    Impsb20 = CalculateQtyFast(g, "Savings", 20, "IMP"),
+                    Tqwimpsb10 = CalculateQtyFast(g, "Savings", 10, "TAQIMP"),
+                    Tqwimpsb20 = CalculateQtyFast(g, "Savings", 20, "TAQIMP"),
+
                     Total = g.Sum(x => x.BookQty),
                     TotalLeaves = g.Sum(x => x.BookQty * x.Leaves),
                 });
@@ -358,6 +369,16 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     Prio20 = CalculateQtyFast(g, null, 20, "Priority", bankId),
                     Prio50 = CalculateQtyFast(g, null, 50, "Priority", bankId),
 
+                    // UCB Other Items
+                    Tqwsb10 = CalculateQtyFast(g, "Savings", 10, "TQW"),
+                    Tqwsb20 = CalculateQtyFast(g, "Savings", 20, "TQW"),
+                    Tqwcd25 = CalculateQtyFast(g, "Current", 25, "TQW"),
+                    Aymsb10 = CalculateQtyFast(g, "Savings", 10, "AYM"),
+                    Aymsb20 = CalculateQtyFast(g, "Savings", 20, "AYM"),
+                    Aymcd25 = CalculateQtyFast(g, "Current", 25, "AYM"),
+                    Impsb20 = CalculateQtyFast(g, "Savings", 20, "IMP"),
+                    Tqwimpsb10 = CalculateQtyFast(g, "Savings", 10, "TAQIMP"),
+                    Tqwimpsb20 = CalculateQtyFast(g, "Savings", 20, "TAQIMP"),
                     Total = g.Sum(x => x.BookQty)
                 });
 
@@ -761,6 +782,31 @@ public class SummaryReportRepo(CRDBContext cRDBContext) : ISummaryReport
                     ConMtdr25Leaves = CalculateLeavesFast(g, "MTDR", 25, "CONV"),
                     ConMtdr50Books = CalculateQtyFast(g, "MTDR", 50, "CONV"),
                     ConMtdr50Leaves = CalculateLeavesFast(g, "MTDR", 50, "CONV"),
+
+                    // UCB Other Cheques
+                    Tqwsb10Books = CalculateQtyFast(g, "Savings", 10, "TQW"),
+                    Tqwsb10Leaves = CalculateLeavesFast(g, "Savings", 10, "TQW"),
+                    Tqwsb20Books = CalculateQtyFast(g, "Savings", 20, "TQW"),
+                    Tqwsb20Leaves = CalculateLeavesFast(g, "Savings", 20, "TQW"),
+
+                    Tqwcd25Books = CalculateQtyFast(g, "Current", 25, "TQW"),
+                    Tqwcd25Leaves = CalculateLeavesFast(g, "Current", 25, "TQW"),
+
+                    Aymsb10Books = CalculateQtyFast(g, "Savings", 10, "AYM"),
+                    Aymsb10Leaves = CalculateLeavesFast(g, "Savings", 10, "AYM"),
+                    Aymsb20Books = CalculateQtyFast(g, "Savings", 20, "AYM"),
+                    Aymsb20Leaves = CalculateLeavesFast(g, "Savings", 20, "AYM"),
+
+                    Aymcd25Books = CalculateQtyFast(g, "Current", 25, "AYM"),
+                    Aymcd25Leaves = CalculateLeavesFast(g, "Current", 25, "AYM"),
+
+                    Impsb20Books = CalculateQtyFast(g, "Savings", 20, "IMP"),
+                    Impsb20Leaves = CalculateLeavesFast(g, "Savings", 20, "IMP"),
+
+                    Tqwimpsb10Books = CalculateQtyFast(g, "Savings", 10, "TAQIMP"),
+                    Tqwimpsb10Leaves = CalculateLeavesFast(g, "Savings", 10, "TAQIMP"),
+                    Tqwimpsb20Books = CalculateQtyFast(g, "Savings", 20, "TAQIMP"),
+                    Tqwimpsb20Leaves = CalculateLeavesFast(g, "Savings", 20, "TAQIMP"),
 
                     TotalBooks = g.Sum(x => x.BookQty),
                     TotalLeaves = g.Sum(x => x.BookQty * x.Leaves)

@@ -66,6 +66,15 @@ public class SummaryReportDto
     public int? Prio10 { get; set; }
     public int? Prio20 { get; set; }
     public int? Prio50 { get; set; }
+    public int? Tqwsb10 { get; set; }
+    public int? Tqwsb20 { get; set; }
+    public int? Tqwcd25 { get; set; }
+    public int? Aymsb10 { get; set; }
+    public int? Aymsb20 { get; set; }
+    public int? Aymcd25 { get; set; }
+    public int? Impsb20 { get; set; }
+    public int? Tqwimpsb10 { get; set; }
+    public int? Tqwimpsb20 { get; set; }
     public  int? Total { get; set; }
     public string? CourierName { get; set; } = null;
     public DateOnly? RequestDate { get; set; } = null;

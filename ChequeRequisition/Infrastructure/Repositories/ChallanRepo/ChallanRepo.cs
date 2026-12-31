@@ -333,4 +333,29 @@ public class ChallanRepo(CRDBContext cRDBContext) : IChallanRepo
 
         return ExtractSerialFromChallanNumber(lastChallanNumber);
     }
+
+    public async Task<int> AddChallanRequisitionsAsync(List<ChallanTrackingDto> challanTrackingDtos, int userId, CancellationToken cancellationToken = default)
+    {
+        if (challanTrackingDtos == null || !challanTrackingDtos.Any())
+            return 0;
+
+        var now = DateTime.UtcNow;
+
+        var data = challanTrackingDtos.Select(dto =>
+        {
+            var entity = dto.Adapt<ChallanDetail>();
+
+            entity.CreatedAt = now;
+            entity.CreatedBy = userId;
+
+            return entity;
+        }).ToList();
+
+        await _cRDBContext.ChallanDetails.AddRangeAsync(
+            data,
+            cancellationToken
+        );
+
+        return await _cRDBContext.SaveChangesAsync(cancellationToken);
+    }
 }
